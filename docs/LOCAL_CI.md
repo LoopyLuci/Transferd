@@ -2,7 +2,7 @@
 
 The local pipeline runs on the computer you work on the checks that `.github/workflows/core-ci.yml` runs, plus
 the desktop app's tests, the preflight checks, and the pipeline's own tests. GitHub stays the record: the workflow runs
-on the project's self-hosted Linux runner. The local pipeline is the fast loop, and it runs the same commands the
+on the project's self-hosted Linux and Windows runners. The local pipeline is the fast loop, and it runs the same commands the
 workflow runs.
 
 It is a single script, `ci/ci.py`, with the Python standard library only (Python 3.11 or newer). Nothing is
@@ -118,8 +118,8 @@ The newest 20 runs are kept.
 
 ## What it does not cover
 
-- **Linux only in CI.** The workflow builds the relay and runs the fuzz target on the self-hosted Linux runner. It does
-  not build for Windows or macOS until runners exist for them. The local pipeline runs on this computer only. Linux-only code (the `cfg(target_os = "linux")` eventfd path in `ring-channel`)
+- **No macOS in CI.** The workflow builds the relay on Linux and Windows, and runs the fuzz target on Linux. It does
+  not build for macOS: there is no macOS runner yet. The local pipeline runs on this computer only. Linux-only code (the `cfg(target_os = "linux")` eventfd path in `ring-channel`)
   is compiled only on Linux, so a local Windows run does not compile it. The workflow does.
 - **The fuzz smoke test** runs only when the nightly toolchain and `cargo-fuzz` are installed; otherwise it is skipped
   with the reason.
