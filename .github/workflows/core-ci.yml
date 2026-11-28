@@ -12,12 +12,18 @@ env:
   CARGO_TERM_COLOR: always
   RUSTFLAGS: -D warnings
 
+# Every job runs on the project's own self-hosted runners, labelled by operating system, never on
+# GitHub-hosted machines. The repository is public, so a pull request from a fork must never run on
+# a self-hosted runner: each job below that a pull request can reach checks that it comes from this
+# repository. Runners must be registered before any job starts; until one is, jobs stay queued.
+#
 # Everything in this workflow builds from this repository alone. No GUI toolkit,
 # no daemon, no system libraries beyond the Rust toolchain.
 jobs:
   check:
     name: format, clippy, tests
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, Linux]
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
@@ -36,8 +42,15 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest]
-    runs-on: ${{ matrix.os }}
+        include:
+          - os: ubuntu-latest
+            label: Linux
+          - os: windows-latest
+            label: Windows
+          - os: macos-latest
+            label: macOS
+    runs-on: [self-hosted, "${{ matrix.label }}"]
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
@@ -54,7 +67,8 @@ jobs:
 
   fuzz:
     name: fuzz smoke (relay protocol parser)
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, Linux]
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@nightly
@@ -64,7 +78,8 @@ jobs:
 
   python:
     name: python (tests, including interop with the reference)
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, Linux]
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
@@ -82,7 +97,8 @@ jobs:
 
   typescript:
     name: typescript (tests, including interop with the reference)
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, Linux]
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
@@ -102,7 +118,7 @@ jobs:
 
   audit:
     name: dependency audit
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, Linux]
     if: github.event_name != 'pull_request'
     steps:
       - uses: actions/checkout@v4
