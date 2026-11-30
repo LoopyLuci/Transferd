@@ -43,7 +43,10 @@ fn ed25519_matches_rfc8032_test_1() {
     let mut seed = [0u8; 64];
     seed[..32].copy_from_slice(&fixed::<32>(RFC8032_SECRET));
     let key = HybridSigningKey::from_bip39_seed(&seed);
-    assert_eq!(&key.verifying_key().to_bytes()[..32], &fixed::<32>(RFC8032_PUBLIC)[..]);
+    assert_eq!(
+        &key.verifying_key().to_bytes()[..32],
+        &fixed::<32>(RFC8032_PUBLIC)[..]
+    );
     assert_eq!(key.sign_ed25519(b""), fixed::<64>(RFC8032_SIGNATURE));
 }
 
@@ -55,8 +58,14 @@ fn x25519_matches_rfc7748_section_6_1() {
     let bob_public = PublicKey::from(&bob);
     assert_eq!(alice_public.to_bytes(), fixed::<32>(ALICE_PUBLIC));
     assert_eq!(bob_public.to_bytes(), fixed::<32>(BOB_PUBLIC));
-    assert_eq!(alice.diffie_hellman(&bob_public).as_bytes(), &fixed::<32>(SHARED));
-    assert_eq!(bob.diffie_hellman(&alice_public).as_bytes(), &fixed::<32>(SHARED));
+    assert_eq!(
+        alice.diffie_hellman(&bob_public).as_bytes(),
+        &fixed::<32>(SHARED)
+    );
+    assert_eq!(
+        bob.diffie_hellman(&alice_public).as_bytes(),
+        &fixed::<32>(SHARED)
+    );
 }
 
 #[test]
@@ -66,12 +75,21 @@ fn identity_matches_the_shared_vectors() {
     let key = HybridSigningKey::from_bip39_seed(&fixed::<64>(identity["seed"].as_str().unwrap()));
 
     let public = key.verifying_key().to_bytes();
-    assert_eq!(hex::encode(&public), identity["hybrid_public_key"].as_str().unwrap());
-    assert_eq!(hex::encode(&public[..32]), identity["node_id"].as_str().unwrap());
+    assert_eq!(
+        hex::encode(&public),
+        identity["hybrid_public_key"].as_str().unwrap()
+    );
+    assert_eq!(
+        hex::encode(&public[..32]),
+        identity["node_id"].as_str().unwrap()
+    );
 
     let ed = &identity["ed25519_sign"];
     let message = hex::decode(ed["message"].as_str().unwrap()).unwrap();
-    assert_eq!(hex::encode(key.sign_ed25519(&message)), ed["signature"].as_str().unwrap());
+    assert_eq!(
+        hex::encode(key.sign_ed25519(&message)),
+        ed["signature"].as_str().unwrap()
+    );
 
     // The Ed25519 half of the hybrid signature is the first 64 bytes; ML-DSA is not pinned here.
     let hybrid = &identity["sign"];
