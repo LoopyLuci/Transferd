@@ -39,12 +39,31 @@ class Finding:
     fix: str = ""
 
 
+# The variables that point git at one repository. A git hook sets them to the repository it runs for, so a temporary
+# repository created with them inherits that repository and can rewrite its config.
+_REPOSITORY_VARIABLES = (
+    "GIT_DIR",
+    "GIT_WORK_TREE",
+    "GIT_INDEX_FILE",
+    "GIT_COMMON_DIR",
+    "GIT_OBJECT_DIRECTORY",
+    "GIT_ALTERNATE_OBJECT_DIRECTORIES",
+    "GIT_PREFIX",
+)
+
+
+def clean_git_env() -> dict:
+    """The environment for git that finds its repository from the working directory, as in a shell."""
+    return {k: v for k, v in os.environ.items() if k not in _REPOSITORY_VARIABLES}
+
+
 def git(root: Path, *args: str) -> Tuple[int, str]:
     """Run git in the repository and return its exit code and standard output."""
     try:
         done = subprocess.run(
             ["git", *args],
             cwd=root,
+            env=clean_git_env(),
             capture_output=True,
             text=True,
             encoding="utf-8",
