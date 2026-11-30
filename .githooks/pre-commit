@@ -1,0 +1,20 @@
+#!/bin/sh
+# Runs the fast local checks before each commit: preflight (tools, lockfile, line endings, staged changes,
+# secrets) and the pipeline's own tests. Full reference: docs/LOCAL_CI.md.
+# Skip once with: git commit --no-verify
+set -eu
+
+PY=""
+for candidate in python3 python "py -3"; do
+  if $candidate -c 'import sys; raise SystemExit(sys.version_info < (3, 11))' >/dev/null 2>&1; then
+    PY=$candidate
+    break
+  fi
+done
+if [ -z "$PY" ]; then
+  echo "pre-commit: Python 3.11 or newer is needed for the local checks (skip once: git commit --no-verify)" >&2
+  exit 1
+fi
+
+cd "$(git rev-parse --show-toplevel)"
+exec $PY ci/ci.py run --profile precommit
