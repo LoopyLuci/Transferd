@@ -2016,6 +2016,7 @@ dependencies = [
  "ring-channel",
  "rsa",
  "serde",
+ "serde_json",
  "sha2",
  "signature 2.2.0",
  "thiserror 2.0.21",
