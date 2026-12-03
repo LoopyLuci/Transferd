@@ -304,9 +304,8 @@ mod tests {
             let (socket, _) = service.accept().await.expect("accept");
             reset(socket);
         });
-        let client = tokio::spawn(async move {
-            TcpStream::connect(front_addr).await.expect("connect")
-        });
+        let client =
+            tokio::spawn(async move { TcpStream::connect(front_addr).await.expect("connect") });
         let (accepted, _) = front.accept().await.expect("accept");
         let mut app = client.await.expect("join");
         tokio::spawn(splice(accepted, service_addr));
@@ -314,7 +313,33 @@ mod tests {
         let outcome = tokio::time::timeout(std::time::Duration::from_secs(5), app.read(&mut buf))
             .await
             .expect("the reset arrives");
-        assert!(outcome.is_err(), "a reset, not the end of the stream: {outcome:?}");
+        assert!(
+            outcome.is_err(),
+            "a reset, not the end of the stream: {outcome:?}"
+        );
+    }
+
+    /// The overlay side refuses before the stream starts: the application's socket is reset, not closed.
+    #[tokio::test]
+    async fn a_refused_overlay_side_resets_the_client() {
+        let front = TcpListener::bind("127.0.0.1:0").await.expect("bind");
+        let front_addr = front.local_addr().expect("address");
+        let gone = TcpListener::bind("127.0.0.1:0").await.expect("bind");
+        let gone_addr = gone.local_addr().expect("address");
+        drop(gone);
+        let client =
+            tokio::spawn(async move { TcpStream::connect(front_addr).await.expect("connect") });
+        let (accepted, _) = front.accept().await.expect("accept");
+        let mut app = client.await.expect("join");
+        splice(accepted, gone_addr).await;
+        let mut buf = [0u8; 16];
+        let outcome = tokio::time::timeout(std::time::Duration::from_secs(5), app.read(&mut buf))
+            .await
+            .expect("the reset arrives");
+        assert!(
+            outcome.is_err(),
+            "a reset, not the end of the stream: {outcome:?}"
+        );
     }
 
     /// The overlay side refuses before the stream starts: the application's socket is reset, not closed.

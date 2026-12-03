@@ -13,6 +13,7 @@ from unittest import mock
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from checks import (  # noqa: E402
+    clean_git_env,
     eol_findings,
     git_bash,
     hooks_findings,
@@ -188,14 +189,14 @@ class StagedChanges(unittest.TestCase):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         root = Path(tmp.name)
-        subprocess.run(["git", "init", "-q"], cwd=root, check=True)
+        subprocess.run(["git", "init", "-q"], cwd=root, check=True, env=clean_git_env())
         return root
 
     def test_a_staged_key_and_trailing_whitespace_are_found(self):
         root = self.repo()
         (root / "keys.txt").write_text(KEY_HEADER + "\n", encoding="utf-8")
         (root / "notes.txt").write_text("trailing   \n", encoding="utf-8")
-        subprocess.run(["git", "add", "-A"], cwd=root, check=True)
+        subprocess.run(["git", "add", "-A"], cwd=root, check=True, env=clean_git_env())
         found = messages(staged_findings(root))
         self.assertTrue(any("private key added to keys.txt" in m for m in found), found)
         self.assertTrue(any("staged changes have problems" in m for m in found), found)
@@ -203,14 +204,14 @@ class StagedChanges(unittest.TestCase):
     def test_a_large_staged_file_is_an_error(self):
         root = self.repo()
         (root / "big.bin").write_bytes(b"x" * 2048)
-        subprocess.run(["git", "add", "-A"], cwd=root, check=True)
+        subprocess.run(["git", "add", "-A"], cwd=root, check=True, env=clean_git_env())
         found = staged_findings(root, limit=1024)
         self.assertTrue(any("big.bin" in m and "staged" in m for m in messages(found)))
 
     def test_a_clean_stage_has_no_findings(self):
         root = self.repo()
         (root / "ok.txt").write_text("plain text\n", encoding="utf-8")
-        subprocess.run(["git", "add", "-A"], cwd=root, check=True)
+        subprocess.run(["git", "add", "-A"], cwd=root, check=True, env=clean_git_env())
         self.assertEqual(staged_findings(root), [])
 
 

@@ -128,11 +128,61 @@ def fingerprint(*parts: object) -> str:
     return digest.hexdigest()
 
 
-def ensure_venv(ctx: Context, stage: str, venv: Path, source: Path, requirement: str) -> Optional[Result]:
-    """Create the stage's virtual environment and install `requirement` into it, only when its stamp is stale."""
+# The python stage builds its virtual environment with Python 3.11, the version CI pins. On Windows, Python 3.13 hangs
+# in tests/test_overlay.py::test_a_session_runs_over_real_sockets_after_the_handshake (a known issue, not diagnosed yet);
+# the suite passes on 3.11.
+PYTHON_STAGE_VERSION = "3.11"
+
+
+def python_stage_interpreter() -> Optional[Tuple[str, ...]]:
+    """The command for a Python 3.11: the Windows launcher's 3.11, or whichever python on the PATH is 3.11."""
+    for command in (("py", "-3.11"), ("python3.11",), ("python3",), ("python",)):
+        try:
+            done = subprocess.run(
+                [*command, "-c", "import sys; print('%d.%d' % sys.version_info[:2])"],
+                capture_output=True,
+                text=True,
+                timeout=60,
+                check=False,
+            )
+        except (OSError, subprocess.SubprocessError):
+            continue
+        if done.returncode == 0 and done.stdout.strip() == PYTHON_STAGE_VERSION:
+            return command
+    return None
+
+
+def venv_version(venv: Path) -> Optional[str]:
+    """The Python version a virtual environment was created with, from its pyvenv.cfg."""
+    cfg = venv / "pyvenv.cfg"
+    if not cfg.exists():
+        return None
+    for line in cfg.read_text(encoding="utf-8").splitlines():
+        key, _, value = line.partition("=")
+        if key.strip() in ("version_info", "version"):
+            return value.strip()
+    return None
+
+
+def ensure_venv(
+    ctx: Context,
+    stage: str,
+    venv: Path,
+    source: Path,
+    requirement: str,
+    interpreter: Optional[Sequence[str]] = None,
+    version: Optional[str] = None,
+) -> Optional[Result]:
+    """Create the stage's virtual environment and install `requirement` into it, only when its stamp is stale.
+
+    With `version`, an environment built with another Python is rebuilt, so the stage runs on the version it pins."""
     python = venv_python(venv)
+    if version is not None and python.exists():
+        if not (venv_version(venv) or "").startswith(version + "."):
+            shutil.rmtree(venv)
     if not python.exists():
-        if ctx.run(stage, Step((sys.executable, "-m", "venv", str(venv)), timeout=300)) != 0:
+        command = tuple(interpreter) if interpreter else (sys.executable,)
+        if ctx.run(stage, Step((*command, "-m", "venv", str(venv)), timeout=300)) != 0:
             return Result(FAIL, f"could not create the virtual environment in {venv} (log: {Context.log_name(stage)})")
     stamp_value = fingerprint(source, sys.version, requirement)
     stamp = venv / ".ci-stamp"
@@ -195,8 +245,19 @@ def _relay_build(ctx: Context) -> Result:
 
 
 def _python(ctx: Context) -> Result:
+    interpreter = python_stage_interpreter()
+    if interpreter is None:
+        return Result(FAIL, "the python stage needs Python 3.11: install it, and make `py -3.11` or `python3.11` available")
     venv = ctx.root / "target" / "ci" / "venv-python"
-    failure = ensure_venv(ctx, "python", venv, ctx.root / "python" / "pyproject.toml", "python[test]")
+    failure = ensure_venv(
+        ctx,
+        "python",
+        venv,
+        ctx.root / "python" / "pyproject.toml",
+        "python[test]",
+        interpreter=interpreter,
+        version=PYTHON_STAGE_VERSION,
+    )
     if failure is not None:
         return failure
     step = Step((str(venv_python(venv)), "-m", "pytest", "python/tests", "-q"), env=interop_env(ctx), timeout=1200)
