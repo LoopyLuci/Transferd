@@ -40,6 +40,7 @@ Nothing here depends on TransferDaemon or any other repository. [TransferDaemon]
 | [docs/CRYPTO.md](docs/CRYPTO.md) | Cryptographic constructions, key derivation labels, and informal security arguments. |
 | [docs/RELAY.md](docs/RELAY.md) | The blind relay: token registration, forwarding, and `Locate`. |
 | [docs/IMPLEMENTATION.md](docs/IMPLEMENTATION.md) | How to build a conforming node, which requirements are mandatory, and how to test interoperability. |
+| [docs/INTEGRATION_AUDIT.md](docs/INTEGRATION_AUDIT.md) | Current TransferDaemon sync status, Continuum compatibility gaps, and integration prerequisites. |
 | [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) | Hosting relays and a DHT bootstrap node on the public Internet. |
 
 Start with `PROTOCOL.md` if you are implementing the wire format. Start with `OVERLAY.md` if you want to know what the network does.
@@ -53,7 +54,7 @@ Start with `PROTOCOL.md` if you are implementing the wire format. Start with `OV
  ── overlay ────────────  pairing, services, routes, streams, mesh DNS
  ── frames ─────────────  session: hello, streams, pings, receipts
  ── tunnel ─────────────  per link: AES-256-GCM, counter, replay window
- ── link ───────────────  TCP, relay datagrams, or any LinkTransport
+ ── link ───────────────  built-in TCP and relay routes (custom-link seam not wired to OverlayNode)
 ```
 
 ---
