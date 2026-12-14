@@ -41,7 +41,9 @@ The tests run offscreen (`QT_QPA_PLATFORM=offscreen` is set by `tests\conftest.p
 - the node adapter against the real library, with two nodes on 127.0.0.1: dialling, sessions, route counters, file accept,
   refuse and auto-accept, streams, invites, disconnect, the transfer limit, settings applied to a live node
   (`test_node_loopback.py`);
-- the service facade: start, settings saved and refused, failed actions logged and handed back (`test_service.py`);
+- the service facade and Studio status bridge: start, settings saved and refused, failed actions logged and handed back,
+  bridge opt-in and shutdown, bearer authentication, method refusal, and status-field projection
+  (`test_service.py`, `test_studio_bridge.py`);
 - every screen, offscreen, in an empty state and in a populated state where a real peer is connected, a file has moved and
   an invite has been made (`test_qt_screens.py`);
 - the debug protocol without a network: the wire format, the device policy, and the agent and client over in-memory
@@ -98,6 +100,21 @@ streams.
 
 Empty states say what is missing and what to do. Telemetry that has not been measured shows "no data yet"; no value is
 invented.
+
+## ARP-2040 Studio status bridge
+
+The bridge is off by default. In **System → Settings**, enable **Allow ARP-2040 Studio to read this node's status**.
+While enabled, Transferd binds an ephemeral port on `127.0.0.1` and writes `studio-bridge.json` beside its settings
+file. The file contains a per-run bearer token; treat it as a secret. On POSIX it is created with mode `0600`; on
+Windows it inherits the settings directory's access-control list. Studio reads this file in its native backend and
+does not put the token into the webview or its settings.
+
+The bridge accepts only `GET /v1/status`, requires the bearer token and the exact loopback Host header, sends no CORS
+permission, and exposes only node identity name/id, listener and relay health, peer/session state, route state, and
+route telemetry. It does not expose identity keys, relay tokens, transfer names/history, incoming requests, debug
+state, or any mutation endpoint. Disabling the setting or closing Transferd stops the listener and removes the
+control file. Studio does not start Transferd; the Transferd desktop node must already be running with the bridge
+enabled.
 
 ## Not available in this build
 
