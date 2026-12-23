@@ -64,6 +64,9 @@ set TRANSFERD_RELAYD=H:\Projects\Transferd\target\debug\relayd.exe
 .venv\Scripts\python.exe -m pytest tests -q
 ```
 
+- pairing (`test_pairing.py`): the QR payload and phrase reading, the QR matrix, and the Pair screen with two real windows on a
+  real mailbox: pairing end to end, declining, a bad phrase, and a QR that names a new mailbox.
+
 Offscreen tests do not show a window on a display, so they do not check how the screens look. See "Not verified" below.
 
 ## Screens
@@ -74,7 +77,9 @@ Navigation is in the left sidebar, in five sections.
   peers, the ghost key status, the sessions and routes tables, and two charts (round-trip time and traffic per route).
 - **Network**: Identity (node id, fingerprint, public keys, relay token, each copyable); Relay (connect and disconnect,
   registration counts, locate a peer); Peers (sessions, disconnect, accept incoming, dial a peer by address or through the
-  relay); Invites (make an invite, copy it, check one, connect to its inviter).
+  relay); Pair a device (show a phrase and a QR code that carry a signed invite over a wormhole, or type or paste one to
+  pair with another device; the QR holds `transferd-pair:1?c=<phrase>&m=<mailbox>`, see `transferd_gui\pairing.py`; both
+  devices need the same mailbox, and the QR carries it); Invites (make an invite, copy it, check one, connect to its inviter).
 - **Transfer**: Transfer (send a file to a ready peer, open a stream and read its reply, accept or refuse incoming
   requests, history); Wormhole (send a file, a folder or a text with a short code, or type a code to receive it; needs a
   mailbox, listed in Settings or hosted on this computer, and is disabled until there is one); Hole punch (locate, with the start button disabled).
@@ -133,6 +138,9 @@ These features are visible and disabled, each with the reason. The reasons are i
 - The window was not inspected visually. Offscreen tests build every screen and check its state, but they do not show a
   window, so layout, colours and the look of the charts are unchecked.
 - The window was not driven by a person. Button clicks in the tests are programmatic.
+- Pairing: the QR code was drawn offscreen and checked as a matrix only; it was not scanned by a phone camera. The phone side 
+  (scan and join) is not built here; it belongs in the ModelMistress Android app. The QR carries the phrase and the mailbox, not the 
+  invite, which is too large for a QR code.
 - The relay tests run only when `TRANSFERD_RELAYD` is set to a built `relayd.exe`.
 - Wormhole: a relay transfer above about 1 MiB stalls (a known issue, see `docs\WORMHOLE.md`); the mailbox, its TLS and its hosting were tested only
   on 127.0.0.1, with a self-made certificate; the Wormhole screen was driven by its buttons in tests, not by a person, and its file pickers were not

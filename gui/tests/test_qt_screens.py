@@ -111,7 +111,7 @@ def test_every_screen_has_a_title_that_matches_the_sidebar(window):
         key = item.data(Qt.ItemDataRole.UserRole)
         if key is not None:
             assert item.text() == window.page(key).title
-    assert len(EXPECTED_KEYS) == 13
+    assert len(EXPECTED_KEYS) == 14
 
 
 # ----- empty state of every screen --------------------------------------------------------------

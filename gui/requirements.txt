@@ -8,6 +8,8 @@ blake3==1.0.11
 # Wormhole: the SPAKE2 password-authenticated key exchange and the mailbox WebSocket client and server.
 spake2==0.9
 websockets==17.4
+# Pairing: draws the QR code.
+segno==1.6.6
 # Tests and checks.
 pytest==9.2.0
 pyflakes==4.1.0

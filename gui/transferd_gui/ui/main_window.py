@@ -37,6 +37,7 @@ from transferd_gui.ui.pages.events import EventsPage
 from transferd_gui.ui.pages.ghost import GhostPage
 from transferd_gui.ui.pages.identity import IdentityPage
 from transferd_gui.ui.pages.invites import InvitesPage
+from transferd_gui.ui.pages.pair import PairPage
 from transferd_gui.ui.pages.peers import PeersPage
 from transferd_gui.ui.pages.punch import PunchPage
 from transferd_gui.ui.pages.relay import RelayPage
@@ -49,7 +50,7 @@ from transferd_gui.ui.widgets import Notice, Pill
 #: The sidebar: each section and the screens in it, in order.
 NAVIGATION: Sequence[tuple] = (
     ("Overview", (DashboardPage,)),
-    ("Network", (IdentityPage, RelayPage, PeersPage, InvitesPage)),
+    ("Network", (IdentityPage, RelayPage, PeersPage, PairPage, InvitesPage)),
     ("Transfer", (TransferPage, WormholePage, PunchPage)),
     ("Tools", (DnsPage, GhostPage)),
     ("Debug", (DebugPage,)),
