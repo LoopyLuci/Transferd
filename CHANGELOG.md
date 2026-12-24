@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- `relayd`: a proof of work for the challenge just replaced is still accepted. The timer and expiry could replace
+  the challenge twice within a second, and every client holding the first was then refused for most of a minute.
 - Relay client: the relay admits a restarted node at once. Forwarded datagrams advanced the registration sequence
   number, so it ran ahead of the clock a restarted client starts from, and the relay refused the new registration as
   a replay (until the old one expired) while still delivering to the old address.
