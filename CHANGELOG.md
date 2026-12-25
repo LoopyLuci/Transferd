@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- `overlay.peer_remove` unpairs a node: its pairing and key are forgotten, its session closed, and it is taken out of
+  access lists, groups and local endpoints. `overlay.peers` says whether each node is paired.
+- Fixed: a timed save of the overlay state could put back what a change made at the same moment had altered.
 - `relayd`: a proof of work for the challenge just replaced is still accepted. The timer and expiry could replace
   the challenge twice within a second, and every client holding the first was then refused for most of a minute.
 - Relay client: the relay admits a restarted node at once. Forwarded datagrams advanced the registration sequence
