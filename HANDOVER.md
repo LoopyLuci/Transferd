@@ -2,8 +2,10 @@
 
 ## State
 
-- Branch `feat/transferd-pairing`, commit `8a481ab` ("Transferd GUI: pair a device with a phrase or QR code"), cut from
-  `main` at `306eadc`. Not pushed.
+- Updated 2026-12-27. The desktop pairing screen (pull request 12), two relay restart fixes (pull request 13) and
+  `overlay.peer_remove` (pull request 14) are on `main`. TransferDaemon carries the core changes (its pull requests 18
+  and 19).
+- Run a relay built from this code or later: an older one can refuse a restarted client for about a minute.
 - The desktop app has a **Pair a device** screen. One device shows a phrase and a QR code; the other types the phrase or
   pastes the QR text, presses Pair, and connects. It is built on the wormhole and `make_invite`/`dial_invite`.
 - The QR carries `transferd-pair:1?c=<phrase>&m=<mailbox>`. The invite is too large for a QR code (post-quantum keys).
@@ -32,8 +34,6 @@ A full GUI run takes about 3 minutes. A timeout in a wormhole test appeared once
 
 ## Open decisions for the user
 
-- Push the branch and open a PR? (Needs the user's yes.)
-- Where the phone half lives and how it reaches the mailbox: the ModelMistress Android app is the only mobile app found.
 - Whether pairing should add a default or discovered mailbox, so that no mailbox needs setting up first.
 
 See `TODO.md` for the open work.
