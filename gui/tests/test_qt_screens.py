@@ -210,6 +210,16 @@ def test_settings_saves_a_valid_change_and_applies_the_theme(qapp, window, tmp_p
         theme.apply(qapp, "light")
 
 
+def test_settings_studio_bridge_checkbox_is_off_by_default_and_saves(window):
+    page = window.page("settings")
+    assert page.studio_status_bridge.isChecked() is False
+    page.studio_status_bridge.setChecked(True)
+    page.save_button.click()
+    assert page.notice.text() == "Saved."
+    assert window.service.settings.studio_status_bridge is True
+    window.service.stop()
+
+
 # ----- events -----------------------------------------------------------------------------------
 
 

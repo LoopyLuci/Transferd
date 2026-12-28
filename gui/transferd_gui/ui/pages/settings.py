@@ -19,6 +19,7 @@ from PySide6.QtWidgets import (
 )
 
 from transferd_gui.backend import capabilities
+from transferd_gui.backend.studio_bridge import CONTROL_FILE_NAME
 from transferd_gui.debug.policy import MODES
 from transferd_gui.model.settings import DEBUG_TRANSPORTS, THEMES, Settings, SettingsError
 from transferd_gui.ui.pages.base import Page
@@ -201,6 +202,23 @@ class SettingsPage(Page):
         )
         self.content.addWidget(wormhole)
 
+        studio_bridge = Card("Desktop integration")
+        self.studio_status_bridge = QCheckBox("Allow ARP-2040 Studio to read this node's status")
+        self.studio_status_bridge.setToolTip(
+            "Starts an authenticated HTTP status endpoint on 127.0.0.1 only. It cannot change this node."
+        )
+        studio_bridge.body.addWidget(self.studio_status_bridge)
+        studio_bridge.body.addWidget(
+            Notice(
+                f"When enabled, a temporary bearer token is written to "
+                f"{self.service.settings_path.parent / CONTROL_FILE_NAME}. Treat that control file as a secret. "
+                "The endpoint exposes identity name/id, peer and route status, and basic relay/listener health only; "
+                "it does not expose keys, transfers, or debug controls.",
+                "muted",
+            )
+        )
+        self.content.addWidget(studio_bridge)
+
         unavailable = Card("Options this build cannot change")
         unavailable.body.addWidget(Banner(capabilities.reason(capabilities.CUSTOM_RELAY_TOKEN)))
         unavailable.body.addWidget(Banner(capabilities.reason(capabilities.RELAY_UDP_PORT)))
@@ -263,6 +281,7 @@ class SettingsPage(Page):
         self.wormhole_host_port.setValue(settings.wormhole_host_port)
         self.wormhole_host_network.setChecked(settings.wormhole_host_network)
         self.wormhole_streams.setValue(settings.wormhole_streams)
+        self.studio_status_bridge.setChecked(settings.studio_status_bridge)
 
     @staticmethod
     def _set_combo(box: QComboBox, value: str) -> None:
@@ -305,6 +324,7 @@ class SettingsPage(Page):
             "wormhole_host_port": self.wormhole_host_port.value(),
             "wormhole_host_network": self.wormhole_host_network.isChecked(),
             "wormhole_streams": self.wormhole_streams.value(),
+            "studio_status_bridge": self.studio_status_bridge.isChecked(),
         }
 
     def _save(self) -> None:

@@ -15,6 +15,7 @@ from typing import Any, Callable, Coroutine, Mapping, Optional, Tuple
 from transferd_gui.backend.ghost import GhostService
 from transferd_gui.backend.mailbox_host import MailboxHost
 from transferd_gui.backend.node import Node, NodeError, describe
+from transferd_gui.backend.studio_bridge import CONTROL_FILE_NAME, StudioStatusBridge
 from transferd_gui.backend.worker import BackendWorker
 from transferd_gui.model.eventlog import EventLogStore, LogEntry
 from transferd_gui.model.settings import Settings, SettingsError, load_settings, save_settings, updated
@@ -54,6 +55,7 @@ class TransferdService:
         self._worker = BackendWorker()
         self._node = Node(self._settings, self._log, self._publish)
         self._mailbox_host = MailboxHost(Path(self._settings.data_dir) / "wormhole")
+        self._studio_bridge: Optional[StudioStatusBridge] = None
 
     # ----- settings -----------------------------------------------------------------------------
 
@@ -91,6 +93,11 @@ class TransferdService:
             self.run(self._node.apply_settings(new), "apply settings")
             if _hosting_changed(old, new):
                 self.run(self._apply_hosting(new), "host a mailbox")
+            if old.studio_status_bridge != new.studio_status_bridge:
+                if new.studio_status_bridge:
+                    self._start_studio_bridge()
+                else:
+                    self._stop_studio_bridge()
         return new
 
     def ghost(self) -> GhostService:
@@ -117,10 +124,13 @@ class TransferdService:
     def start(self) -> None:
         self._worker.start()
         self.run(self._node.start(), "start the node")
+        if self._settings.studio_status_bridge:
+            self._start_studio_bridge()
         if self._settings.wormhole_host:
             self.run(self._apply_hosting(self._settings), "host a mailbox")
 
     def stop(self, timeout: float = 5.0) -> None:
+        self._stop_studio_bridge()
         if not self._worker.running:
             return
         try:
@@ -183,6 +193,31 @@ class TransferdService:
 
     def clear_log(self) -> None:
         self._log_store.clear()
+
+    def _start_studio_bridge(self) -> None:
+        if self._studio_bridge is not None:
+            return
+        bridge = StudioStatusBridge(
+            self.latest,
+            self._settings_path.parent / CONTROL_FILE_NAME,
+            lambda message: self._log("error", "studio bridge", message),
+        )
+        try:
+            bridge.start()
+        except (OSError, RuntimeError, TypeError, ValueError) as exc:
+            self._log("error", "studio bridge", f"could not start the local status bridge: {exc}")
+            return
+        self._studio_bridge = bridge
+        self._log("info", "studio bridge", "authenticated read-only status bridge listening on 127.0.0.1")
+
+    def _stop_studio_bridge(self) -> None:
+        bridge, self._studio_bridge = self._studio_bridge, None
+        if bridge is None:
+            return
+        try:
+            bridge.stop()
+        except (OSError, RuntimeError, ValueError) as exc:
+            self._log("warning", "studio bridge", f"stopping the local status bridge was not clean: {exc}")
 
     # ----- callbacks from the backend -----------------------------------------------------------
 

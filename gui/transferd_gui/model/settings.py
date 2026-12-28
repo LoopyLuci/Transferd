@@ -82,6 +82,8 @@ class Settings:
     #: Whether the hosted mailbox is reachable from other computers: wss:// with its own pinned certificate. Off means only
     #: this computer, over ws://127.0.0.1.
     wormhole_host_network: bool = False
+    #: Expose a token-protected, read-only status endpoint to local desktop integrations.
+    studio_status_bridge: bool = False
 
 
 # Each integer or float setting with its inclusive bounds. Bools and strings are checked separately.
@@ -154,7 +156,14 @@ def validate(raw: Mapping[str, Any]) -> Settings:
                 parse_host_port(value)
             except ValueError as exc:
                 problems.append(f"{key}: {exc}")
-    for key in ("allow_incoming", "auto_accept_files", "debug_enabled", "wormhole_host", "wormhole_host_network"):
+    for key in (
+        "allow_incoming",
+        "auto_accept_files",
+        "debug_enabled",
+        "wormhole_host",
+        "wormhole_host_network",
+        "studio_status_bridge",
+    ):
         if not isinstance(values.get(key, False), bool):
             problems.append(f"{key} must be on or off")
     mailbox = values.get("wormhole_mailbox", defaults["wormhole_mailbox"])
