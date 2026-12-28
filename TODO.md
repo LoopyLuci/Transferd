@@ -2,7 +2,7 @@
 
 Open items for the pairing work.
 
-- [ ] Phone half of pairing: scan or type the phrase, join the mailbox, confirm, connect. Goes in the ModelMistress
+- [x] Phone half of pairing (done in ModelMistress, its pull requests 18 and 19): scan or type the phrase, join the mailbox, confirm, connect. Goes in the ModelMistress
       Android app (Transferd has no mobile app).
 - [ ] Scan the QR code with a real phone camera.
 - [ ] Check the Pair screen on a real display. The sandbox had no fonts, so only the layout and the QR were seen.
